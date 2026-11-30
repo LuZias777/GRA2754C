@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WHICH SLASHER WOULD SPARE YOU — Interactive Horror Dossier & Quiz</title>
+  <!-- Fallback Google Fonts in case Astounder Squared BB or Futura 100 Light are not locally installed -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            blood: '#C81E1E',
+            bloodDark: '#991B1B',
+            steel: '#528298',
+            steelLight: '#B8D4E3',
+            ink: '#0F172A',
+            paper: '#FFFFFF',
+          },
+          fontFamily: {
+            poster: ['"Astounder Squared BB"', '"Anton"', 'Impact', 'sans-serif'],
+            condensed: ['"Astounder Squared BB"', '"Bebas Neue"', 'sans-serif'],
+            sans: ['"Futura 100 Light"', '"Futura"', '"Inter"', 'sans-serif'],
+            mono: ['"Courier Prime"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @font-face {
+      font-family: 'Astounder Squared BB';
+      src: local('Astounder Squared BB'), local('AstounderSquaredBB');
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'Futura 100 Light';
+      src: local('Futura 100 Light'), local('Futura-Light'), local('Futura Light');
+      font-weight: 100 300;
+      font-display: swap;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #E2E8F0;
+      background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: #0F172A;
+      font-family: "Futura 100 Light", "Futura", "Inter", sans-serif;
+      font-weight: 300;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, .font-poster, .font-condensed {
+      font-family: "Astounder Squared BB", "Anton", Impact, sans-serif;
+    }
+
+    /* =====================================================================
+       MOTION GRAPHICS: PRELOADER & CURSOR-REACTIVE BLOOD ENGINE
+       ===================================================================== */
+    #slasher-preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #0F172A;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.75s cubic-bezier(0.85, 0, 0.15, 1), opacity 0.5s ease;
+    }
+
+    #slasher-preloader.is-done {
+      transform: translateY(-100%);
+      pointer-events: none;
+    }
+
+    .preloader-blood-curtain {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #991B1B 0%, #C81E1E 68%, transparent 100%);
+      transform-origin: top;
+      animation: bloodCurtainDrop 1.35s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+      pointer-events: none;
+    }
+
+    @keyframes bloodCurtainDrop {
+      0% { transform: scaleY(0); opacity: 0.9; }
+      55% { transform: scaleY(0.72); opacity: 1; }
+      100% { transform: scaleY(0); opacity: 0; }
+    }
+
+    .blade-scanline {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .blade-scanline::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+      transform: skewX(-22deg);
+      animation: bladeSweep 1.2s ease-in-out infinite;
+    }
+
+    @keyframes bladeSweep {
+      0% { left: -120%; }
+      100% { left: 180%; }
+    }
+
+    @keyframes pulseStrobe {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.97); }
+    }
+
+    .animate-strobe {
+      animation: pulseStrobe 1.4s ease-in-out infinite;
+    }
+
+    #blood-cursor-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 45;
+      overflow: hidden;
+    }
+
+    .cursor-blood-blob {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 50% 45% 55% 48% / 48% 55% 45% 50%;
+      background: radial-gradient(circle at 30% 30%, #EF4444, #C81E1E 65%, #7F1D1D 100%);
+      box-shadow: 0 0 14px rgba(200, 30, 30, 0.45);
+      pointer-events: none;
+      transform: translate(-100px, -100px);
+      transition: width 0.18s ease, height 0.18s ease, border-radius 0.2s ease;
+      mix-blend-mode: multiply;
+    }
+
+    .blood-droplet-particle {
+      position: fixed;
+      background: #C81E1E;
+      border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+      pointer-events: none;
+      z-index: 44;
+      will-change: transform, opacity;
+    }
+
+    .blood-reactive {
+      transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), filter 0.25s ease;
+      will-change: transform;
+    }
+
+    @keyframes dripSway {
+      0%, 100% { transform: translateY(0px) scaleY(1); }
+      50% { transform: translateY(4px) scaleY(1.04); }
+    }
+
+    .ambient-drip {
+      transform-origin: top center;
+      animation: dripSway 3.4s ease-in-out infinite;
+    }
+
+    /* =====================================================================
+       POSTER STYLING & TACTILE CARD MOTION
+       ===================================================================== */
+    .poster-sheet {
+      background-color: #FFFFFF;
+      box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.35), 0 0 0 1px rgba(15, 23, 42, 0.1);
+    }
+
+    .slasher-card {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.24s ease;
+    }
+
+    .slasher-card:hover {
+      background-color: #F8FAFC;
+      z-index: 10;
+    }
+
+    .slasher-card:hover .portrait-img {
+      transform: scale(1.07) translateY(-3px) rotate(-1.5deg);
+      filter: drop-shadow(0 8px 12px rgba(15, 23, 42, 0.2));
+    }
+
+    .slasher-card.is-right:hover .portrait-img {
+      transform: scale(1.07) translateY(-3px) rotate(1.5deg);
+    }
+
+    .portrait-img {
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+    }
+
+    .reveal-on-scroll {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal-on-scroll.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .dossier-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .dossier-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.08);
+    }
+    .dossier-scroll::-webkit-scrollbar-thumb {
+      background: #528298;
+      border-radius: 9999px;
+    }
+
+    .quiz-option {
+      transition: all 0.18s ease;
+    }
+    .quiz-option:hover {
+      transform: translateX(5px);
+    }
+    .quiz-option.selected {
+      background-color: #0F172A;
+      color: #FFFFFF;
+      border-color: #C81E1E;
+      box-shadow: 4px 4px 0px #C81E1E;
+    }
+    .quiz-option.selected .option-letter {
+      background-color: #C81E1E;
+      color: #FFFFFF;
+    }
+
+    /* =====================================================================
+       CHARACTER-SPECIFIC DOSSIER ANIMATIONS & TEXTURES
+       ===================================================================== */
+    @keyframes fadeInScale {
+      from {
+        opacity: 0;
+        transform: scale(0.96) translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .animate-dossier {
+      animation: fadeInScale 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes michaelBreathe {
+      0%, 100% { transform: scale(1); filter: contrast(1.08); }
+      50% { transform: scale(1.045); filter: contrast(1.22) drop-shadow(0 0 12px rgba(15,23,42,0.7)); }
+    }
+    .fx-michael-breathe {
+      animation: michaelBreathe 3.8s ease-in-out infinite;
+    }
+
+    @keyframes jasonRipple {
+      0%, 100% { transform: translateY(0px) rotate(-0.5deg); }
+      50% { transform: translateY(-4px) rotate(0.8deg); }
+    }
+    .fx-jason-ripple {
+      animation: jasonRipple 3.2s ease-in-out infinite;
+    }
+
+    .crt-scanlines {
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.28) 0px,
+        rgba(0, 0, 0, 0.28) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+
+    @keyframes artTwitch {
+      0%, 92%, 100% { transform: translate(0, 0) rotate(0deg); }
+      94% { transform: translate(-2px, 1px) rotate(-1.5deg); }
+      96% { transform: translate(2px, -1px) rotate(1.5deg); }
+      98% { transform: translate(-1px, -1px) rotate(-0.8deg); }
+    }
+    .fx-art-twitch {
+      animation: artTwitch 2.6s infinite;
+    }
+
+    @keyframes phoneRing {
+      0%, 100% { transform: rotate(0deg); }
+      10%, 30% { transform: rotate(-10deg); }
+      20%, 40% { transform: rotate(10deg); }
+      50% { transform: rotate(0deg); }
+    }
+    .fx-phone-ring {
+      animation: phoneRing 1.8s ease-in-out infinite;
+    }
+
+    @keyframes boilerHeat {
+      0%, 100% { box-shadow: 0 0 18px rgba(220, 38, 38, 0.35), inset 0 0 24px rgba(153, 27, 27, 0.45); }
+      50% { box-shadow: 0 0 32px rgba(234, 88, 12, 0.6), inset 0 0 36px rgba(220, 38, 38, 0.65); }
+    }
+    .fx-boiler-heat {
+      animation: boilerHeat 2.5s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .blood-reactive, .ambient-drip, .blade-scanline::after, .animate-strobe, .reveal-on-scroll,
+      .fx-michael-breathe, .fx-jason-ripple, .fx-art-twitch, .fx-phone-ring, .fx-boiler-heat {
+        animation: none !important;
+        transition: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      #blood-cursor-layer, .cursor-blood-blob, #slasher-preloader {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen py-4 px-2 sm:py-8 sm:px-4 md:px-6 font-sans antialiased selection:bg-blood selection:text-white">
+
+  <!-- MOTION PRELOADER OVERLAY -->
+  <div id="slasher-preloader" role="status" aria-live="polite">
+    <div class="preloader-blood-curtain"></div>
+    <div class="relative z-10 text-center px-6 max-w-md">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blood/20 border border-blood text-red-300 font-condensed tracking-widest text-xs uppercase mb-4 animate-strobe">
+        <span class="w-2 h-2 rounded-full bg-blood"></span>
+        <span>ENTERING THE KILL ZONE • 60 TRANSCRIPTS</span>
+      </div>
+
+      <div class="blade-scanline rounded-xl p-3 bg-white/95 border-[3px] border-blood shadow-2xl">
+        <img src="slashers-12.png" alt="WHICH SLASHER WOULD SPARE YOU" class="w-64 sm:w-72 h-auto mx-auto object-contain" />
+      </div>
+
+      <div class="mt-5 w-full bg-slate-800 h-2.5 rounded-full overflow-hidden border border-slate-700">
+        <div id="preloader-bar" class="h-full bg-blood transition-all duration-300" style="width: 12%;"></div>
+      </div>
+
+      <div class="mt-2.5 flex items-center justify-between font-condensed text-sm tracking-wider uppercase text-slate-300">
+        <span id="preloader-status">CALIBRATING SURVIVAL ODDS...</span>
+        <span id="preloader-pct" class="text-red-400">12%</span>
+      </div>
+
+      <button type="button" onclick="dismissPreloader()" class="mt-4 text-xs font-sans font-light text-slate-400 hover:text-white underline cursor-pointer">
+        Skip intro →
+      </button>
+    </div>
+  </div>
+
+  <!-- CURSOR-REACTIVE BLOOD FOLLOWER & DROPLET LAYER -->
+  <div id="blood-cursor-layer" aria-hidden="true"></div>
+  <div id="cursor-blood-blob" class="cursor-blood-blob hidden md:block" aria-hidden="true"></div>
+
+  <!-- MAIN INFOGRAPHIC POSTER CONTAINER -->
+  <main id="poster-top" class="poster-sheet max-w-5xl mx-auto rounded-xl overflow-hidden relative border-[3px] border-ink">
+
+    <!-- TOP-LEFT ORGANIC BLOOD DRIP SVG -->
+    <svg id="blood-drip-top" class="blood-reactive ambient-drip absolute top-0 left-0 w-44 sm:w-64 md:w-80 h-auto pointer-events-none z-10" viewBox="0 0 320 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M0 0H320C315 14 300 22 286 19C273 16 266 28 263 40C260 52 246 53 243 40C240 27 229 22 218 28C206 35 203 55 201 76C199 95 182 96 180 77C178 58 171 42 157 42C143 42 138 56 135 67C132 78 119 78 117 65C115 52 106 38 92 40C78 42 74 62 71 84C68 104 51 104 49 84C47 64 41 44 27 45C15 46 12 63 8 73C4 81 0 77 0 67V0Z" fill="#C81E1E"/>
+      <circle cx="190" cy="106" r="6" fill="#C81E1E"/>
+      <circle cx="60" cy="112" r="5" fill="#C81E1E"/>
+    </svg>
+
+    <!-- RIGHT-SIDE ORGANIC BLOOD SPLATTER SVG -->
+    <svg id="blood-splatter-right" class="blood-reactive absolute top-36 sm:top-40 right-0 w-40 sm:w-56 md:w-72 h-auto pointer-events-none z-10 opacity-95" viewBox="0 0 280 240" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M280 85C264 82 252 68 256 52C260 36 244 22 229 31C215 39 208 58 192 56C176 54 174 34 162 24C149 13 128 21 131 38C134 55 151 64 146 79C141 94 121 90 107 82C93 74 75 82 78 98C81 114 101 116 114 122C128 128 126 146 112 154C98 162 84 177 95 191C106 205 125 196 136 184C147 172 165 176 168 192C171 208 189 216 202 204C215 192 210 172 224 166C238 160 254 173 266 184C272 190 277 193 280 194V85Z" fill="#C81E1E"/>
+      <circle cx="56" cy="134" r="9" fill="#C81E1E"/>
+      <circle cx="72" cy="62" r="6" fill="#C81E1E"/>
+      <circle cx="145" cy="222" r="7" fill="#C81E1E"/>
+    </svg>
+
+    <!-- POSTER HEADER SECTION -->
+    <header class="relative z-20 pt-8 sm:pt-10 pb-6 px-4 sm:px-8 text-center">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-6 pb-3 border-b border-slate-200 text-xs tracking-wider uppercase text-slate-700">
+        <div class="flex items-center gap-2 font-condensed text-sm">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-blood animate-ping"></span>
+          <span>DEAD MEAT KILL COUNT ARCHIVE • 60 TRANSCRIPTS</span>
+        </div>
+        <div class="flex items-center gap-2 font-condensed text-sm">
+          <a href="#dossier-grid" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-ink hover:text-white transition">1. Killer Files</a>
+          <a href="#quiz-section" class="blade-scanline px-3 py-1.5 rounded-lg bg-blood text-white hover:bg-bloodDark transition shadow-sm">2. Take Survival Quiz</a>
+        </div>
+      </div>
+
+      <div class="max-w-xl sm:max-w-2xl mx-auto select-none px-2">
+        <h1 class="sr-only">WHICH SLASHER WOULD SPARE YOU</h1>
+        <img
+          src="slashers-12.png"
+          alt="WHICH SLASHER WOULD SPARE YOU"
+          class="w-full h-auto mx-auto object-contain drop-shadow-sm hover:scale-[1.015] transition-transform duration-300"
+        />
+      </div>
+
+      <p class="mt-4 max-w-2xl mx-auto text-sm sm:text-base text-slate-800 font-sans font-light leading-relaxed bg-white/95 backdrop-blur-xs px-5 py-3 rounded-xl border border-slate-200 shadow-xs">
+        Step into the kill zone where <span class="font-condensed text-lg tracking-wide text-steel uppercase">Code Killers</span> test your survival instincts against strict rules while <span class="font-condensed text-lg tracking-wide text-blood uppercase">No Mercy</span> maniacs prove that even knowing every horror trope won't save you.
+      </p>
+
+      <div class="mt-3 inline-flex items-center gap-2 text-xs sm:text-sm font-sans font-light text-slate-600">
+        <svg class="w-4 h-4 text-blood" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"/></svg>
+        <span>Click any killer card below to open their quick case file, awards & survival trick</span>
+      </div>
+    </header>
+
+    <!-- TWO-COLUMN SPLIT POSTER GRID -->
+    <section id="dossier-grid" class="reveal-on-scroll relative z-20 mx-3 sm:mx-6 mb-7 border-[3px] border-ink rounded-lg overflow-hidden bg-white">
+      <div class="grid grid-cols-1 lg:grid-cols-2 divide-y-[3px] lg:divide-y-0 lg:divide-x-[3px] divide-ink">
+
+        <!-- LEFT COLUMN: CODE KILLERS -->
+        <div class="flex flex-col">
+          <div class="bg-steel py-3 px-4 text-center border-b-[3px] border-ink">
+            <h2 class="font-poster text-steelLight text-3xl sm:text-4xl tracking-wider uppercase drop-shadow-xs">
+              CODE KILLERS
+            </h2>
+          </div>
+
+          <div id="code-killers-list" class="divide-y-[2px] divide-ink flex-1 flex flex-col justify-between">
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: NO MERCY -->
+        <div class="flex flex-col">
+          <div class="bg-blood py-3 px-4 text-center border-b-[3px] border-ink">
+            <h2 class="font-poster text-white text-3xl sm:text-4xl tracking-wider uppercase drop-shadow-xs">
+              NO MERCY
+            </h2>
+          </div>
+
+          <div id="no-mercy-list" class="divide-y-[2px] divide-ink flex-1 flex flex-col justify-between">
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- EMBEDDED INTERACTIVE SLASHER PROFILE QUIZ FORM -->
+    <section id="quiz-section" class="reveal-on-scroll mx-3 sm:mx-6 mb-8 bg-slate-50 border-[3px] border-ink rounded-xl overflow-hidden shadow-md">
+      <div class="bg-ink text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-ink">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-lg bg-blood flex items-center justify-center font-poster text-xl">?</span>
+          <div>
+            <h3 class="font-poster text-2xl sm:text-3xl tracking-wide uppercase leading-none">SLASHER PROFILE QUIZ</h3>
+            <p class="text-xs font-sans font-light text-slate-300 mt-0.5">7 Dead Meat Survival Scenarios • Instant Verdict</p>
+          </div>
+        </div>
+        <div id="quiz-progress-badge" class="px-3 py-1 rounded-full bg-steel text-white font-condensed text-lg tracking-wider uppercase">
+          QUESTION 1 OF 7
+        </div>
+      </div>
+
+      <div class="w-full h-2.5 bg-slate-200 border-b border-slate-300">
+        <div id="quiz-progress-bar" class="h-full bg-blood transition-all duration-300" style="width: 14.28%;"></div>
+      </div>
+
+      <div id="quiz-body" class="p-5 sm:p-8">
+        <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-xl border-2 border-slate-200">
+          <label for="survivor-name" class="font-condensed text-base tracking-wider uppercase text-slate-700 flex items-center gap-2">
+            <svg class="w-4 h-4 text-steel" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+            <span>Victim / Survivor File Name (Optional):</span>
+          </label>
+          <input type="text" id="survivor-name" maxlength="28" placeholder="e.g., Sidney, Tommy, or Your Name..." class="w-full sm:w-64 px-3 py-1.5 text-sm font-sans font-light text-ink bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-blood focus:ring-2 focus:ring-blood/20" />
+        </div>
+
+        <div id="question-container" class="animate-dossier"></div>
+
+        <div id="quiz-warning" class="hidden mt-4 p-3 rounded-lg bg-red-50 border-2 border-blood text-blood text-sm font-sans font-normal flex items-center gap-2">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          <span>Choose a survival reaction before moving forward—hesitation gets you killed!</span>
+        </div>
+
+        <div class="mt-7 pt-5 border-t-2 border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <button type="button" id="prev-btn" onclick="prevQuestion()" class="px-5 py-2.5 rounded-xl border-2 border-ink font-condensed tracking-wider uppercase text-base text-ink hover:bg-slate-200 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer">
+            ← Previous Scenario
+          </button>
+
+          <div id="step-dots" class="flex items-center gap-1.5"></div>
+
+          <button type="button" id="next-btn" onclick="nextQuestion()" class="px-6 py-2.5 rounded-xl bg-ink hover:bg-blood text-white font-poster text-xl tracking-wider uppercase shadow-sm transition cursor-pointer">
+            Next Scenario →
+          </button>
+        </div>
+      </div>
+
+      <div id="quiz-result" class="hidden p-5 sm:p-8 bg-white animate-dossier"></div>
+    </section>
+
+    <footer class="px-6 pb-6 text-center text-xs font-sans font-light text-slate-600 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>Data sourced from <strong class="font-condensed tracking-wide text-sm text-ink">Dead Meat Kill Count</strong> transcripts (Webside Slashers Notebook).</span>
+      <span>Interactive Poster & Survival Quiz Experience</span>
+    </footer>
+  </main>
+
+  <!-- =====================================================================
+       BESPOKE CHARACTER-THEMED DOSSIER MODAL (CONCISE & ICONIC ONLY)
+       ===================================================================== -->
+  <div id="dossier-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-ink/85 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="modal-shell" class="bg-white border-[3px] border-ink rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-dossier">
+      <div id="modal-header-bar" class="px-5 py-3.5 bg-steel text-white flex items-center justify-between border-b-[3px] border-ink">
+        <div class="flex items-center gap-2.5">
+          <span id="modal-category-badge" class="px-2.5 py-0.5 rounded bg-ink text-white font-condensed tracking-widest text-sm uppercase">CODE KILLERS</span>
+          <span id="modal-file-code" class="font-condensed tracking-wider text-white/95 text-base uppercase">DEAD MEAT CASE FILE</span>
+        </div>
+        <button onclick="closeModal()" class="w-9 h-9 rounded-lg bg-black/30 hover:bg-black/60 text-white flex items-center justify-center font-poster text-xl transition cursor-pointer" aria-label="Close modal">
+          ✕
+        </button>
+      </div>
+
+      <div id="modal-content" class="p-5 overflow-y-auto dossier-scroll space-y-4 font-sans font-light"></div>
+
+      <div id="modal-footer-bar" class="px-5 py-3.5 bg-slate-100 border-t-2 border-ink flex flex-wrap items-center justify-between gap-3">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl border-2 border-ink font-condensed text-base uppercase tracking-wider text-ink hover:bg-slate-200 transition cursor-pointer">
+          ← Back to Poster
+        </button>
+        <button id="modal-cta-btn" onclick="closeModalAndStartQuiz()" class="px-5 py-2 rounded-xl bg-blood hover:bg-bloodDark text-white font-poster text-lg tracking-wider uppercase transition cursor-pointer">
+          Test Your Odds →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLICATION DATA & INTERACTIVE LOGIC -->
+  <script>
+    const SLASHER_IMAGES = {
+      michael: 'slashers-04.png',
+      jason: 'slashers-05.png',
+      jigsaw: 'slashers-06.png',
+      art: 'slashers-07.png',
+      ghostface: 'slashers-08.png',
+      freddy: 'slashers-09.png'
+    };
+
+    const VICTIM_SILHOUETTE_IMAGES = {
+      red: 'slashers-10.png',
+      dark: 'slashers-11.png'
+    };
+
+    function getPortraitImgHTML(killerId, altName, extraClasses = '') {
+      const src = SLASHER_IMAGES[killerId];
+      return `<img src="${src}" alt="${altName}" class="portrait-img w-full h-full object-contain ${extraClasses}" />`;
+    }
+
+    // Bigger silhouette scale to compensate for outer PNG padding
+    function getVictimSilhouetteHTML(type, sizeClass = 'w-24 sm:w-28 h-10 sm:h-11') {
+      const src = VICTIM_SILHOUETTE_IMAGES[type];
+      return `<img src="${src}" alt="Victim count icon" class="${sizeClass} object-contain shrink-0 scale-110" />`;
+    }
+
+    const SLASHERS = [
+      {
+        id: 'michael',
+        name: 'MICHAEL MYERS',
+        franchise: 'Halloween',
+        category: 'Code Killers',
+        badgeCount: '198',
+        victimsPattern: 'Haddonfield residents, cops, and family.',
+        psychology: 'Silent, unstoppable stalker in bleached mask.',
+        resultHeadline: 'SPARED BY MICHAEL MYERS',
+        survivalOdds: 65,
+        verdict: 'You kept quiet and didn\'t provoke The Shape—and he has a habit of leaving babies unharmed (Baby Boo in 2007, crying infant in 2018). Just don\'t trust fire alone to keep him down.'
+      },
+      {
+        id: 'jason',
+        name: 'JASON VOORHEES',
+        franchise: 'Friday the 13th',
+        category: 'Code Killers',
+        badgeCount: '157',
+        victimsPattern: 'Negligent counselors sneaking off for sex.',
+        psychology: 'Territorial camp avenger enforcing moral curses.',
+        resultHeadline: 'SPARED BY JASON VOORHEES',
+        survivalOdds: 75,
+        verdict: 'You heeded Crazy Ralph\'s "death curse" warning and stayed off the Camp Crystal Lake hookup list. If cornered on the dock, channel Alice and go for the machete.'
+      },
+      {
+        id: 'jigsaw',
+        name: 'JOHN KRAMER',
+        franchise: 'Saw',
+        category: 'Code Killers',
+        badgeCount: '86',
+        victimsPattern: 'Morally flawed subjects lacking survival instinct.',
+        psychology: 'Self-righteous engineer testing human willpower.',
+        resultHeadline: 'SPARED BY JOHN KRAMER (JIGSAW)',
+        survivalOdds: 70,
+        verdict: 'You actually listened to the tape, didn\'t take shortcuts, and proved your will to live—just like Diego or Brit & Mallick.'
+      },
+      {
+        id: 'art',
+        name: 'ART THE CLOWN',
+        franchise: 'Terrifier',
+        category: 'No Mercy',
+        badgeCount: '93',
+        victimsPattern: 'Unlucky passersby, teens, and holiday revelers.',
+        psychology: 'Silent, sadistic mime reveling in overkill.',
+        resultHeadline: 'NO MERCY: TARGETED BY ART THE CLOWN',
+        survivalOdds: 5,
+        verdict: 'Politeness and jokes won\'t save you—ask the Cat Lady or Santa & Smokey. Unless you have Sienna\'s fireproof sword, run.'
+      },
+      {
+        id: 'ghostface',
+        name: 'GHOSTFACE',
+        franchise: 'Scream',
+        category: 'No Mercy',
+        badgeCount: '55',
+        victimsPattern: 'Teenagers, friend groups, and Woodsboro survivors.',
+        psychology: 'Meta-obsessed killer using phone trivia.',
+        resultHeadline: 'NO MERCY: TARGETED BY GHOSTFACE',
+        survivalOdds: 15,
+        verdict: 'Knowing horror trivia won\'t save you in Woodsboro. Next time, don\'t answer unknown calls, grab a taxi like Joel, and always aim for the head.'
+      },
+      {
+        id: 'freddy',
+        name: 'FREDDY KRUEGER',
+        franchise: 'A Nightmare on Elm Street',
+        category: 'No Mercy',
+        badgeCount: '48',
+        victimsPattern: 'Sleeping Elm Street teenagers.',
+        psychology: 'Quippy dream stalker seeking parental vengeance.',
+        resultHeadline: 'NO MERCY: TARGETED BY FREDDY KRUEGER',
+        survivalOdds: 10,
+        verdict: 'Once you fall asleep, Freddy controls the boiler room and dream injuries turn real. Burn yourself to wake up or pull him into reality for traps.'
+      }
+    ];
+
+    const QUIZ_QUESTIONS = [
+      {
+        id: 1,
+        question: 'Your landline rings late at night, and a velvety voice asks, "What\'s your favorite scary movie?" What do you do?',
+        options: [
+          { slasher: 'michael', text: 'Stay completely silent, hang up, and check that the back door and windows are locked.' },
+          { slasher: 'jason', text: "Hang up immediately—you're already packing your bags to leave this cursed town before dark." },
+          { slasher: 'jigsaw', text: "Listen carefully for any hidden clues or instructions in the caller's message." },
+          { slasher: 'art', text: 'Try to crack a joke or laugh it off to lighten the mood.' },
+          { slasher: 'ghostface', text: "Play along with the horror trivia—you've seen Friday the 13th and think you know who the killer is." },
+          { slasher: 'freddy', text: "Ignore the phone and head straight to bed; you're exhausted and just need to sleep." }
+        ]
+      },
+      {
+        id: 2,
+        question: "You arrive at an abandoned summer camp or secluded house in the middle of nowhere. What's your first move?",
+        options: [
+          { slasher: 'michael', text: 'Head upstairs to check on the crying baby in the nursery.' },
+          { slasher: 'jason', text: 'Turn around the second a local warns you the place has a "death curse".' },
+          { slasher: 'jigsaw', text: 'Inspect the room for a tape player, a safe, or a hidden trapdoor.' },
+          { slasher: 'art', text: 'Walk into the nearest strip-mall pizza place or convenience store for a late-night snack.' },
+          { slasher: 'ghostface', text: 'Throw a party with your friends and announce, "I\'ll be right back" before grabbing a drink.' },
+          { slasher: 'freddy', text: 'Set multiple alarm clocks and rig the staircase with booby traps.' }
+        ]
+      },
+      {
+        id: 3,
+        question: 'You wake up chained in a grimy, unfamiliar room with a ticking digital timer. How do you react?',
+        options: [
+          { slasher: 'michael', text: "Stay still and quiet—if you don't draw attention, you might slip away unseen." },
+          { slasher: 'jason', text: 'Smash your way out and sprint for the woods, avoiding any dark cabins.' },
+          { slasher: 'jigsaw', text: 'Follow the exact instructions on the tape, even if it requires a painful physical sacrifice.' },
+          { slasher: 'art', text: "Beg for mercy and appeal to your captor's humanity." },
+          { slasher: 'ghostface', text: "Start accusing everyone else in the room—everybody's a suspect." },
+          { slasher: 'freddy', text: "Pinch or burn yourself against a hot pipe to see if you're actually dreaming." }
+        ]
+      },
+      {
+        id: 4,
+        question: 'A silent figure in a mask is standing across the street, staring straight at you. What do you do?',
+        options: [
+          { slasher: 'michael', text: "Don't provoke them; keep your distance and protect any little kids nearby." },
+          { slasher: 'jason', text: "Stay out of their territory—if you're not trespassing on their turf, you're leaving now." },
+          { slasher: 'jigsaw', text: 'Stand your ground and wait out the clock instead of charging blindly through the next door.' },
+          { slasher: 'art', text: 'Smile back, offer them a drink, or try to treat them like a harmless performer.' },
+          { slasher: 'ghostface', text: 'Grab your phone to text your friends and post about the creep on social media.' },
+          { slasher: 'freddy', text: "Splash cold water on your face and drink a pot of coffee so you don't doze off." }
+        ]
+      },
+      {
+        id: 5,
+        question: 'The power suddenly cuts out during a storm, and your friend wants to go check the fuse box alone. You say:',
+        options: [
+          { slasher: 'michael', text: '"Stay inside with the lights off and stay out of sight of the windows."' },
+          { slasher: 'jason', text: '"Forget the generator—we\'re getting in the car and leaving Camp Crystal Lake right now."' },
+          { slasher: 'jigsaw', text: '"Don\'t take any shortcuts or force any locked doors—read the warning note first."' },
+          { slasher: 'art', text: '"Go ahead, I\'ll wait right here in the basement by myself."' },
+          { slasher: 'ghostface', text: '"Sure, go check it out—actually, wait, I\'ll be right back!"' },
+          { slasher: 'freddy', text: '"I\'m not worried about the dark, I\'m worried about falling asleep on this couch."' }
+        ]
+      },
+      {
+        id: 6,
+        question: "You somehow knock the killer down to the floor. What's your next move?",
+        options: [
+          { slasher: 'michael', text: "Don't assume they're dead—restrain them completely and make sure they bleed out." },
+          { slasher: 'jason', text: 'Grab their own machete and go for a clean decapitation.' },
+          { slasher: 'jigsaw', text: 'Check if they left a key or a final tape explaining how the game actually ends.' },
+          { slasher: 'art', text: 'Leave them knocked out on the floor and call 911 while standing right next to them.' },
+          { slasher: 'ghostface', text: 'Turn your back to comfort your friend without delivering a headshot.' },
+          { slasher: 'freddy', text: 'Grab onto them and pull them out of the dream—or light them on fire in the basement.' }
+        ]
+      },
+      {
+        id: 7,
+        question: 'A horror-obsessed friend starts listing the "rules" to survive the night. Which rule do you actually live by?',
+        options: [
+          { slasher: 'michael', text: 'Never let your guard down on Halloween night, even if you think the boogeyman is gone.' },
+          { slasher: 'jason', text: "Never ignore a local's warning about a cursed camp—and never hook up on the job." },
+          { slasher: 'jigsaw', text: 'Appreciate your life, own up to your mistakes, and never cheat the test.' },
+          { slasher: 'art', text: 'Never assume a funny clown is harmless, no matter how silly he acts.' },
+          { slasher: 'ghostface', text: 'Never answer unknown calls, never trust the love interest, and leave town by taxi if things get weird.' },
+          { slasher: 'freddy', text: "Whatever you do, don't fall asleep." }
+        ]
+      }
+    ];
+
+    let preloaderDismissed = false;
+
+    function runPreloader() {
+      const bar = document.getElementById('preloader-bar');
+      const pctLabel = document.getElementById('preloader-pct');
+      const statusLabel = document.getElementById('preloader-status');
+
+      const steps = [
+        { pct: 34, text: 'PARSING 60 DEAD MEAT TRANSCRIPTS...' },
+        { pct: 68, text: 'MAPPING CODE KILLERS VS. NO MERCY...' },
+        { pct: 100, text: 'BLOOD PRESSURE RISING — READY.' }
+      ];
+
+      let i = 0;
+      const timer = setInterval(() => {
+        if (i < steps.length) {
+          bar.style.width = `${steps[i].pct}%`;
+          pctLabel.textContent = `${steps[i].pct}%`;
+          statusLabel.textContent = steps[i].text;
+          i++;
+        } else {
+          clearInterval(timer);
+          setTimeout(dismissPreloader, 350);
+        }
+      }, 280);
+
+      setTimeout(dismissPreloader, 1600);
+    }
+
+    function dismissPreloader() {
+      if (preloaderDismissed) return;
+      preloaderDismissed = true;
+      const preloader = document.getElementById('slasher-preloader');
+      if (preloader) {
+        preloader.classList.add('is-done');
+      }
+    }
+
+    function initBloodMotionGraphics() {
+      const blob = document.getElementById('cursor-blood-blob');
+      const layer = document.getElementById('blood-cursor-layer');
+      const topDrip = document.getElementById('blood-drip-top');
+      const rightSplatter = document.getElementById('blood-splatter-right');
+
+      let mouseX = window.innerWidth * 0.5;
+      let mouseY = window.innerHeight * 0.3;
+      let currentX = mouseX;
+      let currentY = mouseY;
+      let lastSpawnTime = 0;
+
+      window.addEventListener('mousemove', (e) => {
+        const dx = e.clientX - mouseX;
+        const dy = e.clientY - mouseY;
+        const speed = Math.hypot(dx, dy);
+
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+
+        const normX = (mouseX / Math.max(window.innerWidth, 1)) - 0.5;
+        const normY = (mouseY / Math.max(window.innerHeight, 1)) - 0.5;
+
+        if (topDrip) {
+          const tx = normX * 26;
+          const ty = Math.max(-4, normY * 22);
+          const rot = normX * 6;
+          topDrip.style.transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${rot}deg) scale(${1 + Math.min(speed * 0.001, 0.06)})`;
+        }
+
+        if (rightSplatter) {
+          const tx = normX * -28;
+          const ty = normY * 24;
+          const rot = normX * -7;
+          rightSplatter.style.transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${rot}deg) scale(${1 + Math.min(speed * 0.001, 0.06)})`;
+        }
+
+        if (blob) {
+          const stretch = Math.min(1.65, 1 + speed * 0.015);
+          const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+          blob.style.width = `${20 * stretch}px`;
+          blob.style.height = `${20 / Math.sqrt(stretch)}px`;
+          blob.style.borderRadius = speed > 6 ? '60% 40% 55% 45%' : '50% 45% 55% 48%';
+          blob.dataset.angle = angle;
+        }
+
+        const now = performance.now();
+        if (speed > 8 && now - lastSpawnTime > 48 && layer) {
+          lastSpawnTime = now;
+          spawnBloodDroplet(layer, mouseX, mouseY, speed);
+        }
+      }, { passive: true });
+
+      function animateBlob() {
+        currentX += (mouseX - currentX) * 0.16;
+        currentY += (mouseY - currentY) * 0.16;
+        if (blob) {
+          const angle = blob.dataset.angle || 0;
+          blob.style.transform = `translate3d(${currentX - 10}px, ${currentY - 10}px, 0) rotate(${angle}deg)`;
+        }
+        requestAnimationFrame(animateBlob);
+      }
+      requestAnimationFrame(animateBlob);
+
+      window.addEventListener('click', (e) => {
+        if (!layer) return;
+        for (let i = 0; i < 6; i++) {
+          spawnBloodDroplet(layer, e.clientX, e.clientY, 24, true);
+        }
+      });
+    }
+
+    function spawnBloodDroplet(container, x, y, speed, isBurst = false) {
+      const drop = document.createElement('div');
+      drop.className = 'blood-droplet-particle';
+      const size = isBurst ? (6 + Math.random() * 8) : (5 + Math.min(Math.random() * 7, 7));
+      drop.style.width = `${size}px`;
+      drop.style.height = `${size * 1.25}px`;
+      drop.style.left = `${x}px`;
+      drop.style.top = `${y}px`;
+      drop.style.opacity = '0.9';
+      container.appendChild(drop);
+
+      const vx = (Math.random() - 0.5) * (isBurst ? 110 : 35 + speed * 0.4);
+      const vyStart = isBurst ? (-40 - Math.random() * 60) : (10 + Math.random() * 25);
+      const fallDistance = 55 + Math.random() * 85;
+      const duration = 550 + Math.random() * 350;
+
+      const anim = drop.animate([
+        { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 0.92 },
+        { transform: `translate3d(${vx * 0.5}px, ${vyStart + fallDistance * 0.45}px, 0) scale(0.95)`, opacity: 0.7 },
+        { transform: `translate3d(${vx}px, ${vyStart + fallDistance}px, 0) scale(0.35)`, opacity: 0 }
+      ], {
+        duration,
+        easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)',
+        fill: 'forwards'
+      });
+
+      anim.onfinish = () => drop.remove();
+    }
+
+    function initScrollReveal() {
+      const els = document.querySelectorAll('.reveal-on-scroll');
+      if (!('IntersectionObserver' in window)) {
+        els.forEach(el => el.classList.add('is-visible'));
+        return;
+      }
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08 });
+
+      els.forEach(el => observer.observe(el));
+    }
+
+    function renderPosterGrid() {
+      const codeKillersContainer = document.getElementById('code-killers-list');
+      const noMercyContainer = document.getElementById('no-mercy-list');
+
+      const codeKillers = SLASHERS.filter(s => s.category === 'Code Killers');
+      const noMercy = SLASHERS.filter(s => s.category === 'No Mercy');
+
+      codeKillersContainer.innerHTML = codeKillers.map(killer => `
+        <article onclick="openKillerModal('${killer.id}')" class="slasher-card group p-4 sm:p-5 flex items-center gap-3 sm:gap-4 cursor-pointer relative" role="button" tabindex="0" aria-label="Inspect ${killer.name} Dead Meat Dossier">
+          <div class="w-28 h-28 sm:w-36 sm:h-36 shrink-0 flex items-end justify-center">
+            ${getPortraitImgHTML(killer.id, killer.name)}
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="font-poster text-ink text-2xl sm:text-3xl leading-[0.95] uppercase tracking-tight group-hover:text-steel transition">
+                ${killer.name}
+              </h3>
+              <span class="font-condensed text-xs tracking-wider uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700 group-hover:bg-steel group-hover:text-white transition shrink-0">
+                FILE +
+              </span>
+            </div>
+
+            <div class="mt-2 space-y-1.5 text-xs sm:text-[13px] leading-snug font-sans font-light">
+              <div>
+                <span class="font-condensed text-sm tracking-wide uppercase text-ink block">Victims:</span>
+                <span class="text-slate-700">${killer.victimsPattern}</span>
+              </div>
+              <div>
+                <span class="font-condensed text-sm tracking-wide uppercase text-ink block">Psychology:</span>
+                <span class="text-slate-700">${killer.psychology}</span>
+              </div>
+            </div>
+
+            <div class="mt-3 flex items-center gap-2">
+              ${getVictimSilhouetteHTML('red', 'w-24 sm:w-28 h-10 sm:h-11')}
+              <span class="font-poster text-blood text-3xl sm:text-4xl leading-none">${killer.badgeCount}</span>
+            </div>
+          </div>
+        </article>
+      `).join('');
+
+      noMercyContainer.innerHTML = noMercy.map(killer => `
+        <article onclick="openKillerModal('${killer.id}')" class="slasher-card is-right group p-4 sm:p-5 flex items-center justify-between gap-3 sm:gap-4 cursor-pointer relative" role="button" tabindex="0" aria-label="Inspect ${killer.name} Dead Meat Dossier">
+          <div class="flex-1 min-w-0 sm:text-right">
+            <div class="flex items-start justify-between sm:justify-end gap-2">
+              <span class="order-2 sm:order-1 font-condensed text-xs tracking-wider uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700 group-hover:bg-blood group-hover:text-white transition shrink-0">
+                FILE +
+              </span>
+              <h3 class="order-1 sm:order-2 font-poster text-ink text-2xl sm:text-3xl leading-[0.95] uppercase tracking-tight group-hover:text-blood transition">
+                ${killer.name}
+              </h3>
+            </div>
+
+            <div class="mt-2 space-y-1.5 text-xs sm:text-[13px] leading-snug font-sans font-light">
+              <div>
+                <span class="font-condensed text-sm tracking-wide uppercase text-ink block">Victims:</span>
+                <span class="text-slate-700">${killer.victimsPattern}</span>
+              </div>
+              <div>
+                <span class="font-condensed text-sm tracking-wide uppercase text-ink block">Psychology:</span>
+                <span class="text-slate-700">${killer.psychology}</span>
+              </div>
+            </div>
+
+            <div class="mt-3 flex items-center sm:justify-end gap-2">
+              <span class="font-poster text-ink text-3xl sm:text-4xl leading-none order-2 sm:order-1">${killer.badgeCount}</span>
+              <div class="order-1 sm:order-2">
+                ${getVictimSilhouetteHTML('dark', 'w-24 sm:w-28 h-10 sm:h-11')}
+              </div>
+            </div>
+          </div>
+
+          <div class="w-28 h-28 sm:w-36 sm:h-36 shrink-0 flex items-end justify-center">
+            ${getPortraitImgHTML(killer.id, killer.name)}
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function buildCharacterModalHTML(killer) {
+      switch (killer.id) {
+        case 'michael':
+          return `
+            <div class="bg-slate-950 text-slate-100 rounded-xl p-4 border-2 border-slate-700 flex flex-col sm:flex-row items-center gap-4">
+              <div class="w-28 h-28 sm:w-32 sm:h-32 shrink-0 bg-slate-900 rounded-2xl border-2 border-slate-600 p-2 flex items-center justify-center relative">
+                <div class="w-full h-full fx-michael-breathe">
+                  ${getPortraitImgHTML(killer.id, killer.name)}
+                </div>
+                <span class="absolute -top-2.5 left-2 px-2 py-0.5 bg-slate-800 border border-slate-600 font-mono text-[10px] tracking-widest text-slate-300">
+                  1963
+                </span>
+              </div>
+              <div class="text-center sm:text-left flex-1">
+                <div class="font-mono text-xs tracking-widest text-slate-400 uppercase">SMITH'S GROVE • DR. LOOMIS</div>
+                <h2 id="modal-title" class="font-poster text-white text-4xl uppercase leading-none mt-1">${killer.name}</h2>
+                <p class="font-mono text-xs text-amber-300/90 mt-1.5 italic">"Purely and simply evil."</p>
+                <div class="mt-2.5 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                  <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-slate-800 border border-slate-600">
+                    ${getVictimSilhouetteHTML('red', 'w-20 h-9')}
+                    <span class="font-poster text-xl text-white">${killer.badgeCount}</span>
+                  </span>
+                  <span class="px-2.5 py-1 rounded-lg bg-steel/25 border border-steel text-steelLight font-condensed text-xs tracking-wider uppercase">
+                    Chef's Knife (Not Butcher)
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-100 border-2 border-slate-800">
+              <div class="font-condensed text-sm uppercase tracking-wider text-ink mb-2">🔪 QUICK TEST: HADDONFIELD REACTION</div>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="triggerMichaelAction('baby')" class="p-2 rounded-lg bg-white border border-slate-300 hover:border-steel text-left text-xs cursor-pointer">
+                  <strong class="font-condensed text-steel block uppercase">Spare Babies</strong>
+                  Quiet & non-violent
+                </button>
+                <button type="button" onclick="triggerMichaelAction('fire')" class="p-2 rounded-lg bg-white border border-slate-300 hover:border-blood text-left text-xs cursor-pointer">
+                  <strong class="font-condensed text-blood block uppercase">Fire / Shots</strong>
+                  Typical hero move
+                </button>
+                <button type="button" onclick="triggerMichaelAction('bleed')" class="p-2 rounded-lg bg-white border border-slate-300 hover:border-ink text-left text-xs cursor-pointer">
+                  <strong class="font-condensed text-ink block uppercase">Bleed Out</strong>
+                  <em>Halloween Ends</em> way
+                </button>
+              </div>
+              <div id="michael-sim-output" class="mt-2.5 p-2.5 rounded-lg bg-white border border-slate-300 text-xs text-slate-800">
+                Pick an option above.
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-300">
+                <div class="font-condensed text-sm uppercase text-amber-900">🏆 Dead Meat Peak</div>
+                <p class="text-slate-800 mt-1"><strong>31 kills</strong> in <em>Halloween Kills</em> (2021)—highest single-film count in the run.</p>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="font-condensed text-sm uppercase text-slate-700">🎬 Iconic Movie Details</div>
+                <ul class="mt-1 space-y-1 text-slate-700 list-disc list-inside">
+                  <li>Walked past Baby Boo (2007) & a crying infant (2018)</li>
+                  <li>Spared Corey Cunningham in <em>Ends</em></li>
+                </ul>
+              </div>
+            </div>
+          `;
+
+        case 'jason':
+          return `
+            <div class="bg-gradient-to-br from-emerald-950 via-teal-950 to-slate-900 text-emerald-50 rounded-xl p-4 border-2 border-emerald-700 flex flex-col sm:flex-row items-center gap-4">
+              <div class="w-28 h-28 sm:w-32 sm:h-32 shrink-0 bg-emerald-900/50 rounded-2xl border-2 border-emerald-500/60 p-2 flex items-center justify-center relative">
+                <div class="w-full h-full fx-jason-ripple">
+                  ${getPortraitImgHTML(killer.id, killer.name)}
+                </div>
+                <span class="absolute -bottom-2 px-2 py-0.5 bg-amber-500 text-ink font-poster text-[11px] uppercase rounded">
+                  CAMP BLOOD
+                </span>
+              </div>
+              <div class="text-center sm:text-left flex-1">
+                <div class="font-condensed text-xs tracking-widest text-emerald-300 uppercase">CRYSTAL LAKE • "DEATH CURSE"</div>
+                <h2 id="modal-title" class="font-poster text-white text-4xl uppercase leading-none mt-1">${killer.name}</h2>
+                <p class="font-mono text-xs text-amber-300 mt-1.5">"It's got a death curse!" — Crazy Ralph</p>
+                <div class="mt-2.5 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                  <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-black/40 border border-emerald-500/40">
+                    ${getVictimSilhouetteHTML('red', 'w-20 h-9')}
+                    <span class="font-poster text-xl text-white">${killer.badgeCount}</span>
+                  </span>
+                  <span class="px-2.5 py-1 rounded-lg bg-amber-400/20 border border-amber-400 text-amber-200 font-condensed text-xs tracking-wider uppercase">
+                    Machete (Never a Chainsaw)
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-emerald-50 border-2 border-emerald-800">
+              <div class="font-condensed text-sm uppercase tracking-wider text-emerald-950 mb-2">🏕️ QUICK TEST: COUNSELOR RULE CHECK</div>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="triggerJasonCheck('leave')" class="p-2 rounded-lg bg-white border border-emerald-300 hover:border-emerald-700 text-left text-xs cursor-pointer">
+                  <strong class="font-condensed text-emerald-800 block uppercase">Leave Town</strong>
+                  Trust Crazy Ralph
+                </button>
+                <button type="button" onclick="triggerJasonCheck('hookup')" class="p-2 rounded-lg bg-white border border-emerald-300 hover:border-blood text-left text-xs cursor-pointer">
+                  <strong class="font-condensed text-blood block uppercase">Sneak Off</strong>
+                  Break camp rules
+                </button>
+                <button type="button" onclick="triggerJasonCheck('machete')" class="p-2 rounded-lg bg-white border border-emerald-300 hover:border-ink text-left text-xs cursor-pointer">
+                  <strong class="font-condensed text-ink block uppercase">Decapitate</strong>
+                  Alice's finale move
+                </button>
+              </div>
+              <div id="jason-sim-output" class="mt-2.5 p-2.5 rounded-lg bg-white border border-emerald-300 text-xs text-slate-800">
+                Pick an option above.
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-300">
+                <div class="font-condensed text-sm uppercase text-amber-900">🏆 Dead Meat Awards (1980)</div>
+                <ul class="mt-1 space-y-1 text-slate-800 list-disc list-inside">
+                  <li><strong>Golden Chainsaw:</strong> Jack (arrow through neck)</li>
+                  <li><strong>Dull Machete:</strong> Steve Christy</li>
+                </ul>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="font-condensed text-sm uppercase text-slate-700">🎬 Iconic Movie Details</div>
+                <ul class="mt-1 space-y-1 text-slate-700 list-disc list-inside">
+                  <li>Mrs. Voorhees committed all 10 kills in 1980</li>
+                  <li>Young Jason only appears in Alice's lake jump-scare</li>
+                </ul>
+              </div>
+            </div>
+          `;
+
+        case 'jigsaw':
+          return `
+            <div class="bg-zinc-950 text-zinc-100 rounded-xl p-4 border-2 border-red-700 relative overflow-hidden flex flex-col sm:flex-row items-center gap-4">
+              <div class="crt-scanlines absolute inset-0 pointer-events-none opacity-40"></div>
+              <div class="relative z-10 w-28 h-28 sm:w-32 sm:h-32 shrink-0 bg-zinc-900 rounded-2xl border-2 border-red-600 p-2 flex items-center justify-center">
+                ${getPortraitImgHTML(killer.id, killer.name)}
+                <span class="absolute -top-2 right-1 px-2 py-0.5 bg-red-600 text-white font-mono text-[10px] uppercase rounded animate-pulse">
+                  ● TAPE
+                </span>
+              </div>
+              <div class="relative z-10 text-center sm:text-left flex-1">
+                <div class="font-mono text-xs tracking-widest text-red-400 uppercase">"I WANT TO PLAY A GAME"</div>
+                <h2 id="modal-title" class="font-poster text-white text-4xl uppercase leading-none mt-1">${killer.name}</h2>
+                <p class="font-mono text-xs text-zinc-300 mt-1.5">Hidden sleeve blade + mechanical traps.</p>
+                <div class="mt-2.5 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                  <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-zinc-900 border border-red-600/60">
+                    ${getVictimSilhouetteHTML('red', 'w-20 h-9')}
+                    <span class="font-poster text-xl text-white">${killer.badgeCount}</span>
+                  </span>
+                  <span class="px-2.5 py-1 rounded-lg bg-red-600/20 border border-red-500 text-red-300 font-mono text-xs">
+                    90-MIN TIMER
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-zinc-900 text-zinc-100 border-2 border-zinc-700">
+              <div class="font-mono text-xs uppercase tracking-widest text-red-400 mb-2">▶ QUICK TEST: TAPE DECISION</div>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="triggerJigsawChoice('rigg')" class="p-2 rounded-lg bg-zinc-800 border border-zinc-600 hover:border-amber-400 text-left text-xs cursor-pointer">
+                  <strong class="font-condensed text-amber-400 block uppercase">Walk Away</strong>
+                  Let timer expire
+                </button>
+                <button type="button" onclick="triggerJigsawChoice('cooperate')" class="p-2 rounded-lg bg-zinc-800 border border-zinc-600 hover:border-emerald-400 text-left text-xs cursor-pointer">
+                  <strong class="font-condensed text-emerald-400 block uppercase">Cooperate</strong>
+                  Brit & Mallick way
+                </button>
+                <button type="button" onclick="triggerJigsawChoice('cheat')" class="p-2 rounded-lg bg-zinc-800 border border-zinc-600 hover:border-red-500 text-left text-xs cursor-pointer">
+                  <strong class="font-condensed text-red-400 block uppercase">Break Rules</strong>
+                  Rush the door
+                </button>
+              </div>
+              <div id="jigsaw-sim-output" class="mt-2.5 p-2.5 rounded-lg bg-black/70 border border-zinc-700 font-mono text-xs text-emerald-300">
+                [AWAITING CHOICE...]
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-300">
+                <div class="font-condensed text-sm uppercase text-amber-900">🏆 Dead Meat Highlights</div>
+                <ul class="mt-1 space-y-1 text-slate-800 list-disc list-inside">
+                  <li><strong>26 kills</strong> max in <em>Saw 3D</em> (2010)</li>
+                  <li><strong>#1 Saw Kill:</strong> Jill Tuck's Reverse Bear Trap</li>
+                </ul>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="font-condensed text-sm uppercase text-slate-700">🎬 Survivor Loopholes</div>
+                <ul class="mt-1 space-y-1 text-slate-700 list-disc list-inside">
+                  <li>Diego cut out forearm bombs & lived</li>
+                  <li>Officer Rigg only needed to walk away</li>
+                </ul>
+              </div>
+            </div>
+          `;
+
+        case 'art':
+          return `
+            <div class="bg-black text-white rounded-xl p-4 border-[3px] border-blood flex flex-col sm:flex-row items-center gap-4">
+              <div class="w-28 h-28 sm:w-32 sm:h-32 shrink-0 bg-white rounded-2xl border-2 border-blood p-2 flex items-center justify-center relative">
+                <div class="w-full h-full fx-art-twitch">
+                  ${getPortraitImgHTML(killer.id, killer.name)}
+                </div>
+                <span class="absolute -bottom-2 px-2 py-0.5 bg-blood text-white font-poster text-[11px] uppercase rounded">
+                  NO MERCY
+                </span>
+              </div>
+              <div class="text-center sm:text-left flex-1">
+                <div class="font-condensed text-xs tracking-widest text-red-400 uppercase">MILES COUNTY • SILENT MIME</div>
+                <h2 id="modal-title" class="font-poster text-white text-4xl uppercase leading-none mt-1">${killer.name}</h2>
+                <p class="text-xs text-zinc-300 mt-1.5">Kindness backfires—ask the Cat Lady or Santa & Smokey.</p>
+                <div class="mt-2.5 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                  <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-zinc-900 border border-white/30">
+                    ${getVictimSilhouetteHTML('red', 'w-20 h-9')}
+                    <span class="font-poster text-xl text-white">${killer.badgeCount}</span>
+                  </span>
+                  <span class="px-2.5 py-1 rounded-lg bg-blood text-white font-condensed text-xs tracking-wider uppercase">
+                    Only Weakness: Sienna's Sword
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-zinc-100 border-2 border-black">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="font-poster text-base uppercase text-black">🗑️ ART'S TRASH BAG</span>
+                <button type="button" onclick="pullArtTrashBag()" class="px-3 py-1 rounded-lg bg-blood hover:bg-bloodDark text-white font-condensed text-xs tracking-wider uppercase cursor-pointer">
+                  Pull Weapon ↻
+                </button>
+              </div>
+              <div id="art-bag-output" class="p-2.5 rounded-lg bg-white border border-dashed border-black text-xs text-black">
+                Click <strong>Pull Weapon</strong> to see what's in the bag.
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+              <div class="p-3 rounded-xl bg-red-50 border border-blood">
+                <div class="font-condensed text-sm uppercase text-blood">🏆 Awards & Peak</div>
+                <ul class="mt-1 space-y-1 text-slate-800 list-disc list-inside">
+                  <li><strong>27 kills</strong> in <em>Terrifier 2</em> (2022)</li>
+                  <li>Allie's bedroom scene won <strong>Golden Chainsaw + Prime Rib</strong></li>
+                </ul>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-300">
+                <div class="font-condensed text-sm uppercase text-ink">🎬 Iconic Movie Details</div>
+                <ul class="mt-1 space-y-1 text-slate-700 list-disc list-inside">
+                  <li>Packs hacksaws, bleach, salt, acid & chainsaws</li>
+                  <li>Survives decapitation; stopped by Sienna Shaw's sword</li>
+                </ul>
+              </div>
+            </div>
+          `;
+
+        case 'ghostface':
+          return `
+            <div class="bg-slate-900 text-white rounded-xl p-4 border-2 border-blood flex flex-col sm:flex-row items-center gap-4">
+              <div class="w-28 h-28 sm:w-32 sm:h-32 shrink-0 bg-white rounded-2xl border-2 border-blood p-2 flex items-center justify-center relative">
+                ${getPortraitImgHTML(killer.id, killer.name)}
+                <span class="fx-phone-ring absolute -top-2 -right-2 px-2 py-0.5 bg-blood text-white font-condensed text-[11px] uppercase rounded-full">
+                  📞 CALLING
+                </span>
+              </div>
+              <div class="text-center sm:text-left flex-1">
+                <div class="font-mono text-xs tracking-widest text-red-400 uppercase">UNKNOWN CALLER • WOODSBORO</div>
+                <h2 id="modal-title" class="font-poster text-white text-4xl uppercase leading-none mt-1">${killer.name}</h2>
+                <p class="font-mono text-xs text-slate-300 mt-1.5">"What's your favorite scary movie?"</p>
+                <div class="mt-2.5 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                  <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-black/50 border border-slate-600">
+                    ${getVictimSilhouetteHTML('dark', 'w-20 h-9')}
+                    <span class="font-poster text-xl text-white">${killer.badgeCount}</span>
+                  </span>
+                  <span class="px-2.5 py-1 rounded-lg bg-blood/25 border border-blood text-red-200 font-condensed text-xs tracking-wider uppercase">
+                    Hunting Knife + Blade Wipe
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-100 border-2 border-ink">
+              <div class="font-condensed text-sm uppercase tracking-wider text-blood mb-2">📱 QUICK TEST: "WHO KILLED IN FRIDAY (1980)?"</div>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="triggerGhostfaceCall('jason')" class="p-2 rounded-lg bg-white border border-slate-300 hover:border-blood text-left text-xs cursor-pointer">
+                  <strong class="font-condensed text-blood block uppercase">"Jason!"</strong>
+                  Casey Becker move
+                </button>
+                <button type="button" onclick="triggerGhostfaceCall('pamela')" class="p-2 rounded-lg bg-white border border-slate-300 hover:border-amber-600 text-left text-xs cursor-pointer">
+                  <strong class="font-condensed text-amber-700 block uppercase">"Mrs. Voorhees!"</strong>
+                  Trivia flex
+                </button>
+                <button type="button" onclick="triggerGhostfaceCall('hangup')" class="p-2 rounded-lg bg-white border border-slate-300 hover:border-emerald-700 text-left text-xs cursor-pointer">
+                  <strong class="font-condensed text-emerald-700 block uppercase">Hang Up & Taxi</strong>
+                  Joel & Sidney rule
+                </button>
+              </div>
+              <div id="ghostface-sim-output" class="mt-2.5 p-2.5 rounded-lg bg-white border border-slate-300 text-xs text-slate-800">
+                Pick a response above.
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-300">
+                <div class="font-condensed text-sm uppercase text-amber-900">🏆 Franchise Record</div>
+                <p class="text-slate-800 mt-1"><strong>13 real kills</strong> in <em>Scream VI</em> (2023)—most actual kills in a single Scream film.</p>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="font-condensed text-sm uppercase text-slate-700">🎬 Iconic Movie Details</div>
+                <ul class="mt-1 space-y-1 text-slate-700 list-disc list-inside">
+                  <li>Knowing the rules won't save you</li>
+                  <li>Always shoot them in the head—no turning your back</li>
+                </ul>
+              </div>
+            </div>
+          `;
+
+        case 'freddy':
+        default:
+          return `
+            <div class="fx-boiler-heat bg-gradient-to-br from-red-950 via-stone-900 to-emerald-950 text-amber-50 rounded-xl p-4 border-2 border-red-600 flex flex-col sm:flex-row items-center gap-4">
+              <div class="w-28 h-28 sm:w-32 sm:h-32 shrink-0 bg-stone-900/90 rounded-2xl border-2 border-red-500 p-2 flex items-center justify-center">
+                ${getPortraitImgHTML(killer.id, killer.name)}
+              </div>
+              <div class="text-center sm:text-left flex-1">
+                <div class="font-condensed text-xs tracking-widest text-red-400 uppercase">1428 ELM STREET • BOILER ROOM</div>
+                <h2 id="modal-title" class="font-poster text-white text-4xl uppercase leading-none mt-1">${killer.name}</h2>
+                <p class="font-mono text-xs text-amber-200/90 mt-1.5">"Equal Opportunity Murderer" — Finger-knife glove.</p>
+                <div class="mt-2.5 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                  <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-black/50 border border-red-500/50">
+                    ${getVictimSilhouetteHTML('dark', 'w-20 h-9')}
+                    <span class="font-poster text-xl text-white">${killer.badgeCount}</span>
+                  </span>
+                  <span class="px-2.5 py-1 rounded-lg bg-emerald-900/60 border border-emerald-500 text-emerald-200 font-condensed text-xs tracking-wider uppercase">
+                    Stay Awake • Real Traps Hurt Him
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-red-950/10 border-2 border-red-800">
+              <div class="font-condensed text-sm uppercase tracking-wider text-red-900 mb-2">☕ QUICK TEST: 2:00 AM ON ELM STREET</div>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="triggerFreddyAction('burn')" class="p-2 rounded-lg bg-white border border-red-300 hover:border-amber-600 text-left text-xs cursor-pointer">
+                  <strong class="font-condensed text-amber-700 block uppercase">Burn in Dream</strong>
+                  Wake up fast
+                </button>
+                <button type="button" onclick="triggerFreddyAction('pull')" class="p-2 rounded-lg bg-white border border-red-300 hover:border-emerald-700 text-left text-xs cursor-pointer">
+                  <strong class="font-condensed text-emerald-800 block uppercase">Pull to Reality</strong>
+                  Nancy's trap trick
+                </button>
+                <button type="button" onclick="triggerFreddyAction('sleep')" class="p-2 rounded-lg bg-white border border-red-300 hover:border-blood text-left text-xs cursor-pointer">
+                  <strong class="font-condensed text-blood block uppercase">Take a Nap</strong>
+                  Close your eyes
+                </button>
+              </div>
+              <div id="freddy-sim-output" class="mt-2.5 p-2.5 rounded-lg bg-white border border-red-300 text-xs text-slate-800">
+                Pick an option above.
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-300">
+                <div class="font-condensed text-sm uppercase text-amber-900">🏆 Dead Meat Awards (1984)</div>
+                <ul class="mt-1 space-y-1 text-slate-800 list-disc list-inside">
+                  <li><strong>Golden Chainsaw:</strong> Glenn (bed blood geyser)</li>
+                  <li><strong>Dull Machete:</strong> Rod</li>
+                </ul>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="font-condensed text-sm uppercase text-slate-700">🎬 Iconic Movie Details</div>
+                <ul class="mt-1 space-y-1 text-slate-700 list-disc list-inside">
+                  <li>Dream injuries carry into waking life</li>
+                  <li>Vulnerable to <em>Home Alone</em> booby traps & fire in reality</li>
+                </ul>
+              </div>
+            </div>
+          `;
+      }
+    }
+
+    function triggerMichaelAction(choice) {
+      const out = document.getElementById('michael-sim-output');
+      if (!out) return;
+      if (choice === 'baby') {
+        out.innerHTML = `<strong class="text-steel">SPARED:</strong> He leaves infants alone (Baby Boo in 2007, crying baby in 2018).`;
+      } else if (choice === 'fire') {
+        out.innerHTML = `<strong class="text-blood">NOT ENOUGH:</strong> Fire and bullets rarely finish him for good.`;
+      } else {
+        out.innerHTML = `<strong class="text-emerald-700">SMART CALL:</strong> Restraining him and letting him bleed out is what works.`;
+      }
+    }
+
+    function triggerJasonCheck(choice) {
+      const out = document.getElementById('jason-sim-output');
+      if (!out) return;
+      if (choice === 'leave') {
+        out.innerHTML = `<strong class="text-emerald-700">SPARED:</strong> Listening to Crazy Ralph and leaving Crystal Lake keeps you safe.`;
+      } else if (choice === 'hookup') {
+        out.innerHTML = `<strong class="text-blood">DOOMED:</strong> Sneaking off instead of watching camp is classic Voorhees bait.`;
+      } else {
+        out.innerHTML = `<strong class="text-ink">FINAL GIRL:</strong> Taking their machete and going for the head like Alice.`;
+      }
+    }
+
+    function triggerJigsawChoice(choice) {
+      const out = document.getElementById('jigsaw-sim-output');
+      if (!out) return;
+      if (choice === 'rigg') {
+        out.innerHTML = `[PASSED]: Walking away and letting the 90-minute clock run out saves lives.`;
+      } else if (choice === 'cooperate') {
+        out.innerHTML = `[PASSED]: Working together like Brit & Mallick beats the trap.`;
+      } else {
+        out.innerHTML = `<span class="text-red-400">[TRAP TRIGGERED]: Ignoring the rules gets you killed fast.</span>`;
+      }
+    }
+
+    const ART_WEAPONS = [
+      { item: 'Hacksaw', note: 'Being nice like the Cat Lady only makes it worse.' },
+      { item: 'Bleach & Salt', note: 'Classic trash-bag combo from Terrifier 2.' },
+      { item: 'Chainsaw', note: 'Buying him a drink like Santa & Smokey won\'t save you.' },
+      { item: 'Sienna\'s Fireproof Sword', note: 'The one thing that actually stops him.' }
+    ];
+    let artIndex = 0;
+
+    function pullArtTrashBag() {
+      const out = document.getElementById('art-bag-output');
+      if (!out) return;
+      const pick = ART_WEAPONS[artIndex % ART_WEAPONS.length];
+      artIndex++;
+      out.innerHTML = `<strong class="font-condensed uppercase text-blood">${pick.item}:</strong> ${pick.note}`;
+    }
+
+    function triggerGhostfaceCall(choice) {
+      const out = document.getElementById('ghostface-sim-output');
+      if (!out) return;
+      if (choice === 'jason') {
+        out.innerHTML = `<strong class="text-blood">WRONG:</strong> Mrs. Voorhees was the killer in 1980—just like Casey Becker's trap.`;
+      } else if (choice === 'pamela') {
+        out.innerHTML = `<strong class="text-amber-700">STILL DANGEROUS:</strong> Knowing trivia doesn't guarantee survival in Scream.`;
+      } else {
+        out.innerHTML = `<strong class="text-emerald-700">SAFE:</strong> Hang up, skip the party, and take a taxi out of town like Joel.`;
+      }
+    }
+
+    function triggerFreddyAction(choice) {
+      const out = document.getElementById('freddy-sim-output');
+      if (!out) return;
+      if (choice === 'burn') {
+        out.innerHTML = `<strong class="text-amber-700">AWAKE:</strong> Burning yourself in the dream snaps you awake.`;
+      } else if (choice === 'pull') {
+        out.innerHTML = `<strong class="text-emerald-700">TRAP READY:</strong> Pulling him out lets you use real-world traps and fire.`;
+      } else {
+        out.innerHTML = `<strong class="text-blood">IN HIS WORLD:</strong> Once asleep, Freddy runs the room.`;
+      }
+    }
+
+    function openKillerModal(killerId) {
+      const killer = SLASHERS.find(s => s.id === killerId);
+      if (!killer) return;
+
+      const isCodeKiller = killer.category === 'Code Killers';
+      const headerBar = document.getElementById('modal-header-bar');
+      const catBadge = document.getElementById('modal-category-badge');
+      const fileCode = document.getElementById('modal-file-code');
+      const content = document.getElementById('modal-content');
+      const ctaBtn = document.getElementById('modal-cta-btn');
+
+      const themeMap = {
+        michael: { bar: 'bg-slate-900', code: 'HADDONFIELD • FILE #10-31', btn: 'bg-slate-900 hover:bg-steel' },
+        jason: { bar: 'bg-emerald-900', code: 'CRYSTAL LAKE LOG', btn: 'bg-emerald-800 hover:bg-emerald-700' },
+        jigsaw: { bar: 'bg-zinc-900', code: 'JIGSAW TAPE #04', btn: 'bg-red-700 hover:bg-red-600' },
+        art: { bar: 'bg-black', code: 'MILES COUNTY MIME', btn: 'bg-blood hover:bg-bloodDark' },
+        ghostface: { bar: 'bg-slate-950', code: 'WOODSBORO CALLER ID', btn: 'bg-blood hover:bg-bloodDark' },
+        freddy: { bar: 'bg-red-950', code: 'ELM STREET BOILER', btn: 'bg-red-800 hover:bg-red-700' }
+      };
+
+      const theme = themeMap[killer.id] || { bar: isCodeKiller ? 'bg-steel' : 'bg-blood', code: 'DEAD MEAT FILE', btn: 'bg-blood hover:bg-bloodDark' };
+
+      headerBar.className = `px-5 py-3.5 ${theme.bar} text-white flex items-center justify-between border-b-[3px] border-ink`;
+      catBadge.textContent = killer.category.toUpperCase();
+      catBadge.className = `px-2.5 py-0.5 rounded ${isCodeKiller ? 'bg-steel text-white' : 'bg-blood text-white'} font-condensed tracking-widest text-sm uppercase`;
+      fileCode.textContent = theme.code;
+
+      ctaBtn.className = `px-5 py-2 rounded-xl ${theme.btn} text-white font-poster text-lg tracking-wider uppercase transition cursor-pointer`;
+      ctaBtn.textContent = `Test Your Odds Against ${killer.name.split(' ')[0]} →`;
+
+      content.innerHTML = buildCharacterModalHTML(killer);
+
+      const modal = document.getElementById('dossier-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('dossier-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function closeModalAndStartQuiz() {
+      closeModal();
+      scrollToQuizSmooth();
+    }
+
+    document.getElementById('dossier-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'dossier-modal') closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    let currentQuestionIndex = 0;
+    let shuffledQuestions = [];
+    let userAnswers = new Array(QUIZ_QUESTIONS.length).fill(null);
+
+    function initQuiz() {
+      currentQuestionIndex = 0;
+      userAnswers = new Array(QUIZ_QUESTIONS.length).fill(null);
+
+      shuffledQuestions = QUIZ_QUESTIONS.map(q => {
+        const opts = [...q.options];
+        for (let i = opts.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [opts[i], opts[j]] = [opts[j], opts[i]];
+        }
+        return { ...q, options: opts };
+      });
+
+      document.getElementById('quiz-result').classList.add('hidden');
+      document.getElementById('quiz-body').classList.remove('hidden');
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const q = shuffledQuestions[currentQuestionIndex];
+      const total = shuffledQuestions.length;
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+      document.getElementById('quiz-progress-badge').textContent = `QUESTION ${currentQuestionIndex + 1} OF ${total}`;
+      const pct = ((currentQuestionIndex + 1) / total) * 100;
+      document.getElementById('quiz-progress-bar').style.width = `${pct}%`;
+
+      document.getElementById('quiz-warning').classList.add('hidden');
+
+      const container = document.getElementById('question-container');
+      container.classList.remove('animate-dossier');
+      void container.offsetWidth;
+      container.classList.add('animate-dossier');
+
+      container.innerHTML = `
+        <div class="mb-5">
+          <span class="inline-block font-condensed text-sm uppercase tracking-widest text-blood mb-1">
+            SCENARIO #0${currentQuestionIndex + 1}
+          </span>
+          <h4 class="font-poster text-ink text-2xl sm:text-3xl leading-snug tracking-wide">
+            ${q.question}
+          </h4>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3" role="radiogroup" aria-label="Scenario ${currentQuestionIndex + 1} choices">
+          ${q.options.map((opt, idx) => {
+            const isSelected = userAnswers[currentQuestionIndex] === opt.slasher;
+            return `
+              <button
+                type="button"
+                onclick="selectOption('${opt.slasher}')"
+                class="quiz-option ${isSelected ? 'selected' : 'bg-white text-ink border-slate-300 hover:border-ink'} w-full text-left p-3.5 sm:p-4 rounded-xl border-2 flex items-start gap-3.5 cursor-pointer"
+                role="radio"
+                aria-checked="${isSelected}"
+              >
+                <span class="option-letter w-7 h-7 rounded-lg ${isSelected ? 'bg-blood text-white' : 'bg-slate-200 text-ink'} font-poster text-base flex items-center justify-center shrink-0 mt-0.5">
+                  ${letters[idx]}
+                </span>
+                <span class="text-sm sm:text-[15px] font-sans font-light leading-snug">
+                  ${opt.text}
+                </span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      document.getElementById('prev-btn').disabled = currentQuestionIndex === 0;
+      const nextBtn = document.getElementById('next-btn');
+      if (currentQuestionIndex === total - 1) {
+        nextBtn.textContent = 'REVEAL MY SURVIVAL ODDS ★';
+        nextBtn.className = 'px-6 py-2.5 rounded-xl bg-blood hover:bg-bloodDark text-white font-poster text-xl tracking-wider uppercase shadow-md transition cursor-pointer';
+      } else {
+        nextBtn.textContent = 'Next Scenario →';
+        nextBtn.className = 'px-6 py-2.5 rounded-xl bg-ink hover:bg-blood text-white font-poster text-xl tracking-wider uppercase shadow-sm transition cursor-pointer';
+      }
+
+      const dotsContainer = document.getElementById('step-dots');
+      dotsContainer.innerHTML = shuffledQuestions.map((_, i) => {
+        const answered = userAnswers[i] !== null;
+        const active = i === currentQuestionIndex;
+        let dotClass = 'w-2.5 h-2.5 rounded-full transition-all ';
+        if (active) dotClass += 'bg-blood w-6';
+        else if (answered) dotClass += 'bg-ink';
+        else dotClass += 'bg-slate-300';
+        return `<span class="${dotClass}"></span>`;
+      }).join('');
+    }
+
+    function selectOption(slasherId) {
+      userAnswers[currentQuestionIndex] = slasherId;
+      document.getElementById('quiz-warning').classList.add('hidden');
+      renderQuestion();
+    }
+
+    function prevQuestion() {
+      if (currentQuestionIndex > 0) {
+        currentQuestionIndex--;
+        renderQuestion();
+      }
+    }
+
+    function nextQuestion() {
+      if (!userAnswers[currentQuestionIndex]) {
+        document.getElementById('quiz-warning').classList.remove('hidden');
+        return;
+      }
+
+      if (currentQuestionIndex < shuffledQuestions.length - 1) {
+        currentQuestionIndex++;
+        renderQuestion();
+      } else {
+        calculateAndShowResults();
+      }
+    }
+
+    function calculateAndShowResults() {
+      const scores = {
+        michael: 0,
+        jason: 0,
+        jigsaw: 0,
+        art: 0,
+        ghostface: 0,
+        freddy: 0
+      };
+
+      userAnswers.forEach(ans => {
+        if (ans && scores.hasOwnProperty(ans)) {
+          scores[ans]++;
+        }
+      });
+
+      let topSlasherId = userAnswers[userAnswers.length - 1] || 'jason';
+      let maxScore = -1;
+      for (const [id, count] of Object.entries(scores)) {
+        if (count > maxScore) {
+          maxScore = count;
+          topSlasherId = id;
+        }
+      }
+
+      const matchedKiller = SLASHERS.find(s => s.id === topSlasherId);
+      const isSpared = matchedKiller.category === 'Code Killers';
+      const survivorNameInput = document.getElementById('survivor-name').value.trim();
+      const displayName = survivorNameInput ? survivorNameInput.toUpperCase() : 'SURVIVOR';
+
+      document.getElementById('quiz-progress-badge').textContent = 'SURVIVAL VERDICT COMPLETE';
+      document.getElementById('quiz-progress-bar').style.width = '100%';
+
+      document.getElementById('quiz-body').classList.add('hidden');
+      const resultContainer = document.getElementById('quiz-result');
+      resultContainer.classList.remove('hidden');
+
+      const sortedBreakdown = SLASHERS.map(k => ({
+        ...k,
+        points: scores[k.id],
+        matchPct: Math.round((scores[k.id] / QUIZ_QUESTIONS.length) * 100)
+      })).sort((a, b) => b.points - a.points);
+
+      resultContainer.innerHTML = `
+        <div class="border-[3px] border-ink rounded-2xl overflow-hidden shadow-lg">
+          <div class="${isSpared ? 'bg-steel' : 'bg-blood'} text-white px-5 py-4 flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-ink">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded bg-ink text-white font-condensed tracking-widest text-sm uppercase">
+                ${matchedKiller.category}
+              </span>
+              <span class="font-condensed tracking-wider text-base uppercase">
+                CASE FILE: ${displayName}
+              </span>
+            </div>
+            <span class="font-condensed tracking-wider text-sm uppercase bg-white/20 px-2.5 py-0.5 rounded">
+              DEAD MEAT VERDICT
+            </span>
+          </div>
+
+          <div class="p-5 sm:p-7 bg-white">
+            <div class="flex flex-col md:flex-row items-center gap-6">
+              <div class="w-36 h-36 sm:w-44 sm:h-44 shrink-0 bg-white rounded-2xl border-[3px] border-ink p-2 flex items-center justify-center relative">
+                ${getPortraitImgHTML(matchedKiller.id, matchedKiller.name)}
+                <span class="absolute -bottom-3 px-3 py-0.5 rounded-full bg-ink text-white font-condensed tracking-wider text-sm uppercase">
+                  ${matchedKiller.name}
+                </span>
+              </div>
+
+              <div class="flex-1 text-center md:text-left">
+                <h3 class="font-poster ${isSpared ? 'text-steel' : 'text-blood'} text-3xl sm:text-5xl uppercase leading-none tracking-tight">
+                  ${matchedKiller.resultHeadline}
+                </h3>
+
+                <div class="mt-4 p-4 rounded-xl bg-slate-50 border-2 border-ink">
+                  <div class="flex items-baseline justify-between mb-1.5">
+                    <span class="font-condensed text-lg tracking-wider uppercase text-ink">
+                      ESTIMATED SURVIVAL ODDS
+                    </span>
+                    <span class="font-poster text-4xl ${isSpared ? 'text-steel' : 'text-blood'}">
+                      ${matchedKiller.survivalOdds}%
+                    </span>
+                  </div>
+                  <div class="w-full h-4 bg-slate-200 rounded-full overflow-hidden border border-ink">
+                    <div class="h-full ${isSpared ? 'bg-steel' : 'bg-blood'} transition-all duration-700" style="width: ${matchedKiller.survivalOdds}%;"></div>
+                  </div>
+                  <div class="mt-1.5 flex justify-between font-condensed text-xs tracking-wider uppercase text-slate-500">
+                    <span>0% (Dead Meat)</span>
+                    <span>${isSpared ? 'High Chance to Walk Away Alive' : 'Severe Overkill Risk'}</span>
+                    <span>100% (Final Girl)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-6 p-4 sm:p-5 rounded-xl ${isSpared ? 'bg-sky-50/70 border-2 border-steel' : 'bg-red-50/70 border-2 border-blood'}">
+              <div class="font-condensed text-base uppercase tracking-wider ${isSpared ? 'text-steel' : 'text-blood'} mb-1.5">
+                OFFICIAL TRANSCRIPT ANALYSIS FOR ${displayName}:
+              </div>
+              <p class="text-sm sm:text-base font-sans font-light text-slate-800 leading-relaxed">
+                ${matchedKiller.verdict}
+              </p>
+            </div>
+
+            <div class="mt-6 pt-5 border-t-2 border-slate-200">
+              <h4 class="font-poster text-xl uppercase tracking-wide text-ink mb-3">
+                YOUR SLASHER ENCOUNTER BREAKDOWN (7 SCENARIOS)
+              </h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${sortedBreakdown.map(item => `
+                  <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="w-2.5 h-2.5 rounded-full shrink-0 ${item.category === 'Code Killers' ? 'bg-steel' : 'bg-blood'}"></span>
+                      <span class="font-condensed text-base tracking-wide text-ink truncate">${item.name}</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <span class="text-xs font-sans font-light text-slate-600">${item.points}/7</span>
+                      <span class="px-2 py-0.5 rounded font-condensed text-xs tracking-wider ${item.category === 'Code Killers' ? 'bg-steel/15 text-steel' : 'bg-blood/15 text-blood'}">
+                        ${item.matchPct}%
+                      </span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="mt-7 flex flex-wrap items-center justify-center sm:justify-between gap-3">
+              <button type="button" onclick="openKillerModal('${matchedKiller.id}')" class="px-5 py-3 rounded-xl border-2 border-ink font-condensed text-base uppercase tracking-wider text-ink hover:bg-slate-100 transition cursor-pointer">
+                Inspect ${matchedKiller.name} Kill File
+              </button>
+              <button type="button" onclick="initQuiz()" class="px-6 py-3 rounded-xl bg-blood hover:bg-bloodDark text-white font-poster text-xl tracking-wider uppercase shadow-md transition cursor-pointer">
+                ↻ Retake Survival Quiz
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      resultContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function scrollToQuizSmooth() {
+      document.getElementById('quiz-section').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      runPreloader();
+      initBloodMotionGraphics();
+      initScrollReveal();
+      renderPosterGrid();
+
+      initQuiz();
+    });
+  </script>
+</body>
+</html>
